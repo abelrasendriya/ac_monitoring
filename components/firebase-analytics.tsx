@@ -4,18 +4,18 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { getAnalytics, logEvent } from "firebase/analytics";
 
-import { app } from "@/lib/firebase";
+import { getFirebaseApp, isFirebaseConfigured } from "@/services/firebase";
 
 export function FirebaseAnalytics() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const analytics = getAnalytics(app);
-      logEvent(analytics, "page_view", {
-        page_path: pathname,
-      });
-    }
+    if (typeof window === "undefined" || !isFirebaseConfigured()) return;
+
+    const analytics = getAnalytics(getFirebaseApp());
+    logEvent(analytics, "page_view", {
+      page_path: pathname,
+    });
   }, [pathname]);
 
   return null;
