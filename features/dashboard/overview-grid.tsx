@@ -212,7 +212,7 @@ function computeRoomComfort(reading: SensorReading | null): {
 } {
   if (
     !reading ||
-    typeof reading.temperature !== "number" ||
+    typeof reading.indoor_temp !== "number" ||
     typeof reading.humidity !== "number"
   ) {
     return { score: "--", copy: "Awaiting data" };
@@ -220,7 +220,7 @@ function computeRoomComfort(reading: SensorReading | null): {
 
   // Comfort blends temperature + humidity, weighted toward temperature.
   // Ideal anchor: 24 °C / 50 %rh.
-  const tScore = Math.max(0, 100 - Math.abs(reading.temperature - 24) * 8);
+  const tScore = Math.max(0, 100 - Math.abs(reading.indoor_temp - 24) * 8);
   const hScore = Math.max(0, 100 - Math.abs(reading.humidity - 50) * 2);
   const score = Math.round(tScore * 0.6 + hScore * 0.4);
 

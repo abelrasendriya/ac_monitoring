@@ -35,6 +35,7 @@ export interface MetricSeriesState {
   outdoor_temp: SeriesPoint[];
   supply_temp: SeriesPoint[];
   setpoint: SeriesPoint[];
+  humidity: SeriesPoint[];
   voltage: SeriesPoint[];
   current: SeriesPoint[];
   power: SeriesPoint[];
@@ -47,6 +48,7 @@ const EMPTY: MetricSeriesState = {
   outdoor_temp: [],
   supply_temp: [],
   setpoint: [],
+  humidity: [],
   voltage: [],
   current: [],
   power: [],
@@ -90,6 +92,7 @@ export function MetricSeriesProvider({
       outdoor_temp: append(prev.outdoor_temp, reading.outdoor_temp, reading.timestamp, limit),
       supply_temp: append(prev.supply_temp, reading.supply_temp, reading.timestamp, limit),
       setpoint: append(prev.setpoint, reading.setpoint, reading.timestamp, limit),
+      humidity: append(prev.humidity, reading.humidity, reading.timestamp, limit),
       voltage: append(prev.voltage, reading.voltage, reading.timestamp, limit),
       current: append(prev.current, reading.current, reading.timestamp, limit),
       power: append(prev.power, reading.power, reading.timestamp, limit),

@@ -52,11 +52,15 @@ export function createMockSensorService(): MockSensorService {
   const emitCurrent = () => {
     if (currentListeners.size === 0) return;
     const reading: SensorReading = {
-      temperature: +temperature.toFixed(1),
+      indoor_temp: +temperature.toFixed(1),
+      outdoor_temp: +temperature.toFixed(1),
+      supply_temp: +temperature.toFixed(1),
+      setpoint: 24,
       humidity: Math.round(humidity),
       voltage: +voltage.toFixed(1),
       current: +current.toFixed(2),
       power: Math.round(power),
+      power_factor: 0.95,
       energy: +energy.toFixed(2),
       status: nextStatus(temperature),
       wifiRssi,
@@ -91,11 +95,15 @@ export function createMockSensorService(): MockSensorService {
       currentListeners.add(listener);
       // Push current snapshot immediately on subscribe.
       const reading: SensorReading = {
-        temperature: +temperature.toFixed(1),
+        indoor_temp: +temperature.toFixed(1),
+        outdoor_temp: +temperature.toFixed(1),
+        supply_temp: +temperature.toFixed(1),
+        setpoint: 24,
         humidity: Math.round(humidity),
         voltage: +voltage.toFixed(1),
         current: +current.toFixed(2),
         power: Math.round(power),
+        power_factor: 0.95,
         energy: +energy.toFixed(2),
         status: nextStatus(temperature),
         wifiRssi,

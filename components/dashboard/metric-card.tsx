@@ -14,7 +14,7 @@ import { cn } from "@/utils/cn";
 import { classifyMetric } from "@/lib/thresholds";
 import { formatMetric } from "@/lib/format";
 import { useCountUp } from "@/hooks/use-count-up";
-import type { SensorMetric, Severity } from "@/types/sensor";
+import { METRIC_PRECISION, type SensorMetric, type Severity } from "@/types/sensor";
 
 import { TrendChip, type TrendDirection } from "@/components/dashboard/trend-chip";
 
@@ -94,13 +94,7 @@ export function MetricCard({
 
   const trendLabel =
     isValid && change
-      ? `${change >= 0 ? "+" : ""}${change.toFixed(
-          metric === "temperature" || metric === "voltage"
-            ? 1
-            : metric === "current"
-            ? 2
-            : 0,
-        )}${unit}`
+      ? `${change >= 0 ? "+" : ""}${change.toFixed(METRIC_PRECISION[metric])}${unit}`
       : "...";
 
   return (

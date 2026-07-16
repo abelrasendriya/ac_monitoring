@@ -32,11 +32,15 @@ export interface AlertItem {
 }
 
 const METRIC_LABEL: Record<SensorMetric, string> = {
-  temperature: "Room temperature",
+  indoor_temp: "Room temperature",
+  outdoor_temp: "Outdoor temperature",
+  supply_temp: "Supply temperature",
+  setpoint: "Setpoint",
   humidity: "Humidity",
   voltage: "Voltage",
   current: "Current",
   power: "Power",
+  power_factor: "Power factor",
   energy: "Energy",
 };
 
