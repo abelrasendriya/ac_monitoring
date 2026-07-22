@@ -1,0 +1,12 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^cmd /c \"cd /d d:\\\\ac_monitoring && npm run lint\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "/^cmd /c \"cd /d d:\\\\ac_monitoring && npm run dev\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

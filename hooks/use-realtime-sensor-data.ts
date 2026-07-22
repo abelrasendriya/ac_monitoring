@@ -1,13 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  onChildAdded,
-  query,
-  ref,
-  orderByKey,
-  limitToLast,
-} from "firebase/database";
+import { onValue, ref } from "firebase/database";
 
 import {
   FIREBASE_PATHS,
@@ -59,9 +53,28 @@ export function useRealtimeSensorData(): UseRealtimeSensorDataResult {
       }
     }, 2000);
 
-    // Try export file first so local telemetry is used even when
-    // NEXT_PUBLIC_FIREBASE_* env vars are present. If import fails,
-    // fall through to Firebase (if configured) or finally the mock.
+    // Prefer the real Firebase RTDB when the app is configured for it.
+    // The bundled export JSON is only a local fallback for offline/demo use.
+    if (isFirebaseConfigured()) {
+      setIsMock(false);
+      const db = getFirebaseDatabase();
+
+      const setupSubscription = (path: string, setter: (data: any) => void) => {
+        const latestRef = ref(db, `${path}/Latest`);
+        return onValue(latestRef, (snapshot) => {
+          if (snapshot.exists()) {
+            setter(snapshot.val());
+          }
+        });
+      };
+
+      unsubAc = setupSubscription(FIREBASE_PATHS.ac, setAcData);
+      unsubIndoor = setupSubscription(FIREBASE_PATHS.indoor, setIndoorData);
+      unsubKwh = setupSubscription(FIREBASE_PATHS.kwh, setKwhData);
+      unsubOutdoor = setupSubscription(FIREBASE_PATHS.outdoor, setOutdoorData);
+      return;
+    }
+
     (async () => {
       try {
         const mod = await import("@/services/export-sensor-service");
@@ -79,31 +92,7 @@ export function useRealtimeSensorData(): UseRealtimeSensorDataResult {
         unsubConn = service.subscribeConnection(setConnection);
         return;
       } catch (err) {
-        // no export present — continue to Firebase/mock path
-      }
-
-      if (isFirebaseConfigured()) {
-        setIsMock(false);
-        const db = getFirebaseDatabase();
-
-        const setupSubscription = (path: string, setter: (data: any) => void) => {
-          const historyRef = ref(db, `${path}/History`);
-          const q = query(historyRef, orderByKey(), limitToLast(1));
-          return onChildAdded(q, (snapshot) => {
-            if (snapshot.exists()) {
-              setter(snapshot.val());
-            }
-          });
-        };
-
-        unsubAc = setupSubscription(FIREBASE_PATHS.ac, setAcData);
-        unsubIndoor = setupSubscription(FIREBASE_PATHS.indoor, setIndoorData);
-        unsubKwh = setupSubscription(FIREBASE_PATHS.kwh, setKwhData);
-        unsubOutdoor = setupSubscription(
-          FIREBASE_PATHS.outdoor,
-          setOutdoorData
-        );
-        return;
+        // no export present — continue to mock path
       }
 
       // No export and no Firebase -> mock

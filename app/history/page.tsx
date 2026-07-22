@@ -31,8 +31,63 @@ const STATUS_STYLES: Record<DeviceStatus | "offline", string> = {
   offline: "bg-slate-100 text-slate-800",
 };
 
-function formatTimestamp(timestamp: number) {
-  return new Date(timestamp).toLocaleString("id-ID", {
+function toNumber(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+function parseTimestamp(timestamp: unknown): number {
+  if (typeof timestamp === "number" && Number.isFinite(timestamp)) return timestamp;
+
+  if (typeof timestamp === "string") {
+    const trimmed = timestamp.trim();
+    const direct = Date.parse(trimmed);
+    if (!Number.isNaN(direct)) return direct;
+
+    const normalized = trimmed.replace(" ", "T");
+    const parsed = Date.parse(normalized);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+
+  return Date.now();
+}
+
+function normalizeReading(reading: Partial<SensorReading> | null): SensorReading | null {
+  if (!reading) return null;
+
+  const raw = reading as Record<string, unknown>;
+
+  return {
+    indoor_temp: toNumber(
+      raw.indoor_temp ?? raw.indoorTemp ?? raw.IndoorTemperature ?? raw.Temperature,
+    ),
+    outdoor_temp: toNumber(
+      raw.outdoor_temp ?? raw.outdoorTemp ?? raw.OutdoorTemperature ?? raw.Temperature,
+    ),
+    supply_temp: toNumber(
+      raw.supply_temp ?? raw.supplyTemp ?? raw.SupplyTemperature ?? raw.Temperature,
+    ),
+    setpoint: toNumber(raw.setpoint ?? raw.Setpoint ?? raw.SetPoint),
+    voltage: toNumber(raw.voltage ?? raw.Voltage ?? raw.Tegangan),
+    current: toNumber(raw.current ?? raw.Current ?? raw.Arus),
+    power: toNumber(raw.power ?? raw.Power ?? raw.Daya),
+    power_factor: toNumber(
+      raw.power_factor ?? raw.powerFactor ?? raw.PowerFactor,
+    ),
+    humidity: toNumber(raw.humidity ?? raw.Humidity),
+    energy: toNumber(raw.energy ?? raw.Energy ?? raw.Energi),
+    status: (raw.status as DeviceStatus | undefined) ?? (raw.Status as DeviceStatus | undefined),
+    wifiRssi: toNumber(raw.wifiRssi ?? raw.wifiRssi ?? raw.WiFiRSSI),
+    timestamp: parseTimestamp(raw.timestamp),
+  };
+}
+
+function formatTimestamp(timestamp: number | string) {
+  return new Date(parseTimestamp(timestamp)).toLocaleString("id-ID", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -54,10 +109,11 @@ export default function HistoryPage() {
   const [page, setPage] = React.useState(1);
 
   React.useEffect(() => {
-    if (!reading) return;
+    const normalized = normalizeReading(reading);
+    if (!normalized) return;
 
     setHistory((prev) => {
-      const next = [...prev, reading];
+      const next = [...prev, normalized];
       return next.length > MAX_HISTORY_ENTRIES
         ? next.slice(next.length - MAX_HISTORY_ENTRIES)
         : next;
