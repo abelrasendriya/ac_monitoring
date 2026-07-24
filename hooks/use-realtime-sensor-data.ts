@@ -9,6 +9,7 @@ import {
   isFirebaseConfigured,
 } from "@/services/firebase";
 import { createMockSensorService } from "@/services/mock-sensor-service";
+import { deriveFuzzyHealthStatus } from "@/lib/thresholds";
 import type {
   ConnectionState,
   DeviceStatus,
@@ -131,9 +132,11 @@ export function useRealtimeSensorData(): UseRealtimeSensorDataResult {
         power: kwhData.Daya,
         energy: kwhData.Energi,
         power_factor: kwhData.PowerFactor,
-        status: "healthy", // Default status, can be derived later.
+        status: "healthy",
         timestamp: Date.now(),
       };
+
+      combinedReading.status = deriveFuzzyHealthStatus(combinedReading);
 
       const ts = new Date().toISOString();
       console.groupCollapsed(`Telemetry received (firebase): ${ts}`);
