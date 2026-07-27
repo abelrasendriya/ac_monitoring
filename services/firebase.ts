@@ -33,7 +33,19 @@ function readEnv(): FirebaseEnv | null {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID;
 
-  if (!apiKey || !databaseUrl || !projectId || !appId) return null;
+  if (!apiKey || !databaseUrl || !projectId || !appId) {
+    // Debug: log which vars are missing
+    if (typeof window === "undefined") {
+      // Server-side only
+      console.warn("[Firebase] Missing env vars:", {
+        apiKey: !!apiKey,
+        databaseUrl: !!databaseUrl,
+        projectId: !!projectId,
+        appId: !!appId,
+      });
+    }
+    return null;
+  }
 
   return {
     apiKey,
