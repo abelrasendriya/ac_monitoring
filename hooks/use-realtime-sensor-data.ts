@@ -8,7 +8,6 @@ import {
   getFirebaseDatabase,
   isFirebaseConfigured,
 } from "@/services/firebase";
-import { createMockSensorService } from "@/services/mock-sensor-service";
 import { deriveFuzzyHealthStatus } from "@/lib/thresholds";
 import type {
   ConnectionState,
@@ -21,6 +20,7 @@ export interface UseRealtimeSensorDataResult {
   connection: ConnectionState;
   status: DeviceStatus;
   isMock: boolean;
+  error: string | null;
 }
 
 const OFFLINE_AFTER_MS = 8000;
@@ -34,12 +34,11 @@ export function useRealtimeSensorData(): UseRealtimeSensorDataResult {
   const [connection, setConnection] =
     React.useState<ConnectionState>("reconnecting");
   const [isMock, setIsMock] = React.useState<boolean>(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   const lastUpdateRef = React.useRef<number>(0);
 
   React.useEffect(() => {
-    let unsubCurrent: (() => void) | null = null;
-    let unsubConn: (() => void) | null = null;
     let unsubAc: (() => void) | null = null;
     let unsubIndoor: (() => void) | null = null;
     let unsubKwh: (() => void) | null = null;
@@ -54,66 +53,41 @@ export function useRealtimeSensorData(): UseRealtimeSensorDataResult {
       }
     }, 2000);
 
-    // Prefer the real Firebase RTDB when the app is configured for it.
-    // The bundled export JSON is only a local fallback for offline/demo use.
-    if (isFirebaseConfigured()) {
-      setIsMock(false);
-      const db = getFirebaseDatabase();
-
-      const setupSubscription = (path: string, setter: (data: any) => void) => {
-        const latestRef = ref(db, `${path}/Latest`);
-        return onValue(latestRef, (snapshot) => {
-          if (snapshot.exists()) {
-            setter(snapshot.val());
-          }
-        });
+    // Only use real Firebase RTDB — no fallback to mock or export data
+    if (!isFirebaseConfigured()) {
+      const errorMsg =
+        "Firebase is not configured. Set NEXT_PUBLIC_FIREBASE_* environment variables.";
+      console.error("❌ " + errorMsg);
+      setError(errorMsg);
+      setConnection("offline");
+      return () => {
+        clearInterval(watchdog);
       };
-
-      unsubAc = setupSubscription(FIREBASE_PATHS.ac, setAcData);
-      unsubIndoor = setupSubscription(FIREBASE_PATHS.indoor, setIndoorData);
-      unsubKwh = setupSubscription(FIREBASE_PATHS.kwh, setKwhData);
-      unsubOutdoor = setupSubscription(FIREBASE_PATHS.outdoor, setOutdoorData);
-      return;
     }
 
-    (async () => {
-      try {
-        const mod = await import("@/services/export-sensor-service");
-        const service = mod.createExportSensorService();
-        setIsMock(false);
-        unsubCurrent = service.subscribeCurrent((next) => {
-          lastUpdateRef.current = Date.now();
-          const ts = new Date().toISOString();
-          console.groupCollapsed(`Telemetry received (export): ${ts}`);
-          console.log(next);
-          console.groupEnd();
-          setReading(next);
-          setConnection("live");
-        });
-        unsubConn = service.subscribeConnection(setConnection);
-        return;
-      } catch (err) {
-        // no export present — continue to mock path
-      }
+    setIsMock(false);
+    setError(null);
+    const db = getFirebaseDatabase();
 
-      // No export and no Firebase -> mock
-      setIsMock(true);
-      const service = createMockSensorService();
-      unsubCurrent = service.subscribeCurrent((next) => {
-        lastUpdateRef.current = Date.now();
-        const ts = new Date().toISOString();
-        console.groupCollapsed(`Telemetry received (mock): ${ts}`);
-        console.log(next);
-        console.groupEnd();
-        setReading(next);
-        setConnection("live");
+    const setupSubscription = (path: string, setter: (data: any) => void) => {
+      const latestRef = ref(db, `${path}/Latest`);
+      return onValue(latestRef, (snapshot) => {
+        if (snapshot.exists()) {
+          setter(snapshot.val());
+        }
       });
-      unsubConn = service.subscribeConnection(setConnection);
-    })();
+    };
+
+    unsubAc = setupSubscription(FIREBASE_PATHS.ac, setAcData);
+    unsubIndoor = setupSubscription(FIREBASE_PATHS.indoor, setIndoorData);
+    unsubKwh = setupSubscription(FIREBASE_PATHS.kwh, setKwhData);
+    unsubOutdoor = setupSubscription(FIREBASE_PATHS.outdoor, setOutdoorData);
 
     return () => {
-      if (unsubCurrent) unsubCurrent();
-      if (unsubConn) unsubConn();
+      if (unsubAc) unsubAc();
+      if (unsubIndoor) unsubIndoor();
+      if (unsubKwh) unsubKwh();
+      if (unsubOutdoor) unsubOutdoor();
       clearInterval(watchdog);
     };
   }, []);
@@ -154,5 +128,5 @@ export function useRealtimeSensorData(): UseRealtimeSensorDataResult {
     return reading.status ?? "healthy";
   }, [reading, connection]);
 
-  return { reading, connection, status, isMock };
+  return { reading, connection, status, isMock, error };
 }
